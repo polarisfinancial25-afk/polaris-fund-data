@@ -15,14 +15,29 @@ times a day, and 74 MB of NAV history has no business being in that clone.
 | Daily NAV points | 14,349,012 |
 | Range | 2006-04-01 to the last rebuild (7,545 dates as of 2026-12-03) |
 | Size | 74 MB across 15,065 files |
-| Hosting | Cloudflare Pages, no build step, output = repository root |
+| Hosting | Cloudflare **Worker** with static assets, no build step |
 
 ## Layout
 
 ```
-_index.json.gz    {"dates":["2006-04-03",…], "funds":[[code,name,direct,first,last,count],…]}
-<schemecode>.json.gz   {"n":name,"p":plan,"d":[date indices],"v":[NAVs]}
+wrangler.jsonc    tells the Worker that public/ is what it serves
+public/
+  _headers               CORS and cache policy — read as config, not served
+  _index.json.gz         {"dates":["2006-04-01",…], "funds":[[code,name,direct,first,last,count],…]}
+  <schemecode>.json.gz   {"n":name,"p":plan,"d":[date indices],"v":[NAVs]}
 ```
+
+Everything published lives under `public/`, so this README and the config are
+not served alongside the data. Cloudflare's "connect a repo" flow now creates
+a Worker rather than a Pages project; a Worker that serves only files still
+runs no code, but it does need `wrangler.jsonc` to say which directory holds
+them. Without it the deploy fails complaining about static files, which reads
+like a problem with the data and is not.
+
+**Free-tier ceiling: 20,000 files per Worker version.** This is at 15,066.
+AMFI adds a few hundred growth schemes a year, so there is roughly five years
+of headroom. When it runs out, the fix is to shard by scheme-code prefix or
+pack cold funds into grouped files — not to start deleting history.
 
 `d` holds **positions in the index's `dates` array**, not dates. That is what
 keeps a fund file at a median 3.4 KB instead of carrying 5,000 date strings.
@@ -47,9 +62,9 @@ tests and its freshness assertion run:
 ```bash
 git clone --depth 1 https://github.com/captn3m0/historical-mf-data /tmp/mf
 python3 tools/build-fund-data.py /tmp/mf /tmp/out      # ~10 min
-cp /tmp/out/*.json.gz .
-git add --  _index.json.gz *.json.gz   # or name what changed
-git commit && git push                                 # Pages deploys on push
+cp /tmp/out/*.json.gz public/
+git add -- 'public/*.json.gz'
+git commit && git push                                 # Cloudflare deploys on push
 ```
 
 Read the docstring at the top of `tools/build-fund-data.py` first. The one
