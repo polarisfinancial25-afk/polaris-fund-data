@@ -1,0 +1,21 @@
+# This host serves one thing: gzipped JSON read by fetch() from
+# https://polarisfinserv.com/tools/what-if/. Nothing here is a page.
+#
+# Access-Control-Allow-Origin is * rather than the site's own origin on
+# purpose. CORS would protect nothing: every file here is already a public
+# URL that anyone can curl, and the contents are AMFI's own published NAVs.
+# All a single-origin header would do is break the Pages preview deployments
+# and the ?data= override used for local testing. If someone ever starts
+# serving their own calculator off this bandwidth, tighten it then.
+#
+# Cache-Control is one hour, not a year, because _index.json.gz and the
+# per-fund files must agree: a fund file's dates are positions in the index's
+# dates[] array. One hour bounds how long a browser can hold a stale pairing.
+# The page also clamps anything the loaded index cannot date, so the worst
+# case inside that window is losing the newest day, not mis-dating it.
+/*
+  Access-Control-Allow-Origin: *
+  Access-Control-Allow-Methods: GET
+  Cache-Control: public, max-age=3600
+  X-Content-Type-Options: nosniff
+  X-Robots-Tag: noindex
