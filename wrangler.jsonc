@@ -1,0 +1,26 @@
+{
+  // Cloudflare's "connect a repo" flow now creates a Worker, not a Pages
+  // project, and a Worker that serves only files still needs to be told which
+  // directory holds them. Without this file `npx wrangler deploy` fails with
+  // "a directory containing static files (e.g. html, css and js) for the
+  // project" — which reads like a complaint about the files and is actually a
+  // complaint about missing config.
+  //
+  // There is no `main`: this Worker runs no code. It is a file server.
+  "name": "polaris-fund-data",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    // Everything served lives under public/, so the repository's own files —
+    // this config, the README, .gitattributes — are not published alongside
+    // the data. _headers lives in public/ too, because it is read from inside
+    // the assets directory, not from the repository root.
+    "directory": "./public",
+
+    // This host serves gzipped JSON at exact paths and nothing else. The
+    // defaults are built for websites: auto-trailing-slash rewrites paths and
+    // index resolution looks for index.html. Both are off so that a request
+    // for /_index.json.gz is a request for that file and nothing is inferred.
+    "html_handling": "none",
+    "not_found_handling": "none"
+  }
+}
